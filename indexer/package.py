@@ -3,6 +3,7 @@ throwaway app folder, then `mod check` (the full package check, every file decod
 what it installed. The facts the browser shows are read from the installed resource.toml afterwards."""
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 import resource
@@ -115,6 +116,19 @@ def install_and_check(cfg, zip_path: Path, work: Path, dependencies: list[Path],
                     reasons.append(f"{p.relative_to(folder).as_posix()}: a file the Project Avalanche blocklist names")
     ok = code == 0 and errors == 0 and not reasons
     return Verdict(ok, reasons[:rules.LIMITS["reasons"]], warnings, facts, requires, sorted(hashes) if ok else [])
+
+
+TOOLS = ("ssx-assets", "ssx-script-check", "ssx-map-check", "ssx-shader-check")
+
+
+def toolset(checker: Path) -> str:
+    """The checker's folder as it is (each tool's SHA-256, or its absence): a refusal made with other tools, such as
+    a script mod checked before ssx-script-check was installed, is checked again."""
+    h = hashlib.sha256()
+    for name in TOOLS:
+        f = checker.parent / name
+        h.update(name.encode() + b"=" + (hashlib.sha256(f.read_bytes()).digest() if f.is_file() else b"missing") + b";")
+    return h.hexdigest()[:16]
 
 
 def checker_version(checker: Path) -> str:

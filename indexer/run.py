@@ -54,6 +54,7 @@ def read_removed(raw: bytes) -> dict:
 class Run:
     def __init__(self, cfg, state: dict, gh: GitHub, checker: str, only: list[str] | None = None):
         self.cfg, self.state, self.gh, self.checker, self.only = cfg, state, gh, checker, only
+        self.toolset = package.toolset(cfg.checker)
         self.now = time.time()
         self.now_iso = rules.now_iso()
         self.work = cfg.state / "work"
@@ -169,8 +170,10 @@ class Run:
         old = r["versions"].get(key)
         same = old and old.get("updated_at") == a.get("updated_at") and old.get("size") == a.get("size") \
             and old.get("digest") == a.get("digest")
-        # A refusal that may depend on other packages is tried again: they may be listed by now.
-        if same and (old["verdict"]["ok"] or not old["verdict"].get("requires")):
+        # A refusal is tried again when it may depend on other packages (they may be listed by now) or when the
+        # checker's tools changed. A pass stays: a new checker does not unlist a version that worked.
+        if same and (old["verdict"]["ok"]
+                     or (not old["verdict"].get("requires") and old.get("toolset") == self.toolset)):
             return old
         self.work.mkdir(parents=True, exist_ok=True)
         dl = self.work / f"{a['id']}.zip"
@@ -185,7 +188,7 @@ class Run:
             verdict = package.Verdict(False, [str(e)])
         v = {"tag": rel["tag_name"], "release": rel["id"], "size": a.get("size"), "updated_at": a.get("updated_at"),
              "digest": a.get("digest"), "sha256": digest, "hashes": verdict.hashes, "verdict": verdict.to_json(),
-             "checked_with": self.checker, "checked_at": self.now_iso}
+             "checked_with": self.checker, "toolset": self.toolset, "checked_at": self.now_iso}
         r["versions"][key] = v
         self.checked += 1
         if verdict.ok:
