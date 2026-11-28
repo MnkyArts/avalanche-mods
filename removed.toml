@@ -1,0 +1,18 @@
+# Projects taken off the mod browser, and accounts banned from it. The indexer reads this file every 5 minutes;
+# an edit here (on GitHub's website is fine) takes the mod off projavalanche.com/mods within about 10 minutes.
+#
+# A removed project's name stays held, so nobody else can take it, unless free_name = true (a squatted name).
+# A ban removes every project of the account and ignores its new ones; it follows the account through a rename.
+#
+# [[remove]]
+# name = "some-mod"                      # the package's name, as in its address projavalanche.com/mods/some-mod/
+# reason = "it holds the game's own files"
+# free_name = false
+# date = 2026-12-01
+#
+# [[ban]]
+# owner = "github-login"
+# reason = "malware"
+# date = 2026-12-01
+
+format = 1

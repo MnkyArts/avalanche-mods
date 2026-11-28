@@ -1,0 +1,32 @@
+# Coolify (Docker Compose build pack). The domain is set in Coolify: https://projavalanche.com/registry, port 8080.
+services:
+  indexer:
+    build: .
+    restart: unless-stopped
+    environment:
+      # Ed25519 seed (base64), from `python -m indexer keygen`; the website holds the public half.
+      - SIGNING_KEY=${SIGNING_KEY}
+      # Optional: a token with no permissions raises GitHub's limit from 60 to 5 000 requests an hour.
+      - GITHUB_TOKEN=${GITHUB_TOKEN:-}
+      # The website's deploy: Coolify's API, a token with the deploy permission.
+      - COOLIFY_DEPLOY_URL=${COOLIFY_DEPLOY_URL:-}
+      - COOLIFY_TOKEN=${COOLIFY_TOKEN:-}
+      - INTERVAL=${INTERVAL:-1800}
+    volumes:
+      - indexer-state:/state
+      # The game's checker (ssx-assets and its helpers) and the data it compares against, from the server's disk.
+      - /srv/avalanche-mods/checker:/checker:ro
+      - /srv/avalanche-mods/game-data:/game-data:ro
+    expose:
+      - "8080"
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 3g
+    cpus: 1.0
+volumes:
+  indexer-state:
