@@ -55,6 +55,7 @@ class Run:
     def __init__(self, cfg, state: dict, gh: GitHub, checker: str, only: list[str] | None = None):
         self.cfg, self.state, self.gh, self.checker, self.only = cfg, state, gh, checker, only
         self.toolset = package.toolset(cfg.checker)
+        self.check_seconds = 0.0
         self.now = time.time()
         self.now_iso = rules.now_iso()
         self.work = cfg.state / "work"
@@ -177,6 +178,13 @@ class Run:
         if same and not reread and (old["verdict"]["ok"]
                                     or (not old["verdict"].get("requires") and old.get("toolset") == self.toolset)):
             return old
+        if self.check_seconds >= self.cfg.check_budget:
+            # This run has checked enough: the next one goes on (a version kept as listed stays so meanwhile).
+            if reread:
+                return old
+            return {"verdict": package.Verdict(False, ["waiting to be checked: the indexer checks it in one of its "
+                                                       "next runs (every 30 minutes)"]).to_json(), "hashes": []}
+        started = time.monotonic()
         self.work.mkdir(parents=True, exist_ok=True)
         dl = self.work / f"{a['id']}.zip"
         digest = None
@@ -188,6 +196,7 @@ class Run:
                 verdict = self.check(dl)
         except TooLarge as e:
             verdict = package.Verdict(False, [str(e)])
+        self.check_seconds += time.monotonic() - started
         if reread and not verdict.ok:
             dl.unlink(missing_ok=True)
             old["facts"] = rules.FACTS

@@ -34,7 +34,12 @@ and within minutes after a change to `removed.toml`, it:
 4. writes `index.json`, signs it (Ed25519, `index.json.sig`), and asks for a website build when something changed.
 
 The game's checker and the game data it compares against are mounted from the server's disk and are never part of
-this repository or its image. The published files are served at `https://projavalanche.com/registry/v1/`; the
+this repository or its image: `/srv/avalanche-mods/checker` (`ssx-assets` and its helpers `ssx-script-check`,
+`ssx-map-check`, `ssx-shader-check`, built from the game's source for the server), `/srv/avalanche-mods/game-data`
+(`content.tsv` and `big/`) and, for the shader check, the engine's shader sources it composes a hook with
+(`/srv/avalanche-mods/checker-src/ssx-bevy-src`, the `ssx-bevy/src` folder of the same source). A shader hook's check
+composes it with every variant of its family and takes about 20 minutes on the server; a run spends at most
+`CHECK_BUDGET` on checks and leaves further new releases to the next one, their earlier versions listed meanwhile. The published files are served at `https://projavalanche.com/registry/v1/`; the
 website copies what it shows at build time and verifies the signature first.
 
 | Setting | What |
@@ -42,6 +47,7 @@ website copies what it shows at build time and verifies the signature first.
 | `SIGNING_KEY` | the Ed25519 seed, base64 (`python -m indexer keygen`); the website's `MODS_INDEX_PUBLIC_KEY` is its public half |
 | `GITHUB_TOKEN` | optional: a token without permissions raises GitHub's limit from 60 to 5 000 requests an hour |
 | `INTERVAL` | seconds between runs (1800) |
+| `CHECK_TIMEOUT`, `CHECK_BUDGET` | one check's limit (3600 s) and the checking time a run spends (900 s) |
 
 The website is built when its list changes (within minutes for a removal, at most every 15 minutes otherwise, and
 every 6 hours for the download counts alone). The indexer has no Coolify token and no route to Coolify: it writes

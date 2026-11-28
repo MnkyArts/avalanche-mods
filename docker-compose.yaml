@@ -18,6 +18,9 @@ services:
       # The game's checker (ssx-assets and its helpers) and the data it compares against, from the server's disk.
       - /srv/avalanche-mods/checker:/checker:ro
       - /srv/avalanche-mods/game-data:/game-data:ro
+      # ssx-shader-check composes a hook with the engine's own shaders, read from the source folder of the crate it
+      # was built from, at the path it was built at (env!("CARGO_MANIFEST_DIR")/src).
+      - /srv/avalanche-mods/checker-src/ssx-bevy-src:/src/Engine/crates/ssx-bevy/src:ro
     expose:
       - "8080"
     read_only: true

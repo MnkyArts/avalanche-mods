@@ -2,9 +2,10 @@
 # read-only (docker-compose.yaml). Nothing of the game is ever in this repository.
 FROM python:3.13-slim-bookworm
 
-# The checker's helpers link the system's sound and device libraries (the game's own builds do the same).
+# The checker's helpers link the system's sound, device and (ssx-shader-check, through the engine) Wayland libraries,
+# as the game's own builds do; none of them opens a window or a device here.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates libasound2 libudev1 \
+    && apt-get install -y --no-install-recommends ca-certificates libasound2 libudev1 libwayland-client0 libcap2 \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system --gid 10010 indexer \
     && useradd --system --uid 10010 --gid 10010 --home-dir /state --shell /usr/sbin/nologin indexer \

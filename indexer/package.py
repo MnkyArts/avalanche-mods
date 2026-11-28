@@ -42,6 +42,7 @@ class Verdict:
 
 
 def _limits() -> None:
+    os.nice(10)  # the server's other services come first
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     resource.setrlimit(resource.RLIMIT_FSIZE, (3 << 30, 3 << 30))
 
@@ -102,7 +103,8 @@ def install_and_check(cfg, zip_path: Path, work: Path, dependencies: list[Path],
     facts = rules.facts(manifest, folder)
     requires = [r["name"] for r in facts["requires"]]
 
-    code, out = tool(cfg.checker, ["mod", "check", name, "--data", str(cfg.game_data)], home, home / "Mods", 900)
+    code, out = tool(cfg.checker, ["mod", "check", name, "--data", str(cfg.game_data)], home, home / "Mods",
+                     cfg.check_timeout)
     reasons, errors, warnings = _findings(out, name + "/")
     if code != 0 and not reasons:
         reasons = [rules.line(x, 600) for x in out.splitlines()[-5:] if x.strip()] or [f"the check failed ({code})"]

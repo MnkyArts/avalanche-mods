@@ -36,6 +36,8 @@ class Config:
     min_account_days: int
     max_per_owner: int
     wave_limit: int
+    check_timeout: int
+    check_budget: int
 
 
 def load() -> Config:
@@ -58,4 +60,8 @@ def load() -> Config:
         min_account_days=_int("MIN_ACCOUNT_DAYS", 7),
         max_per_owner=_int("MAX_PER_OWNER", 10),
         wave_limit=_int("WAVE_LIMIT", 25),
+        # A shader hook's check composes it with its family's every variant: 22 minutes on the server (2026-11-28).
+        check_timeout=_int("CHECK_TIMEOUT", 3600),
+        # Checking time a run spends before it leaves further new releases to the next one.
+        check_budget=_int("CHECK_BUDGET", 900),
     )
