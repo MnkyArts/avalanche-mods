@@ -31,8 +31,7 @@ and within minutes after a change to `removed.toml`, it:
    into a throwaway folder, then `ssx-assets mod check` (every file decoded, ids against the base game, no game
    bytes) and the master server's blocklist. A version is checked once; its verdict is kept by the asset's digest;
 3. re-encodes the icon and the gallery pictures as WebP, named by their SHA-256;
-4. writes `index.json`, signs it (Ed25519, `index.json.sig`), and asks Coolify to build the website when something
-   changed.
+4. writes `index.json`, signs it (Ed25519, `index.json.sig`), and asks for a website build when something changed.
 
 The game's checker and the game data it compares against are mounted from the server's disk and are never part of
 this repository or its image. The published files are served at `https://projavalanche.com/registry/v1/`; the
@@ -42,8 +41,19 @@ website copies what it shows at build time and verifies the signature first.
 | --- | --- |
 | `SIGNING_KEY` | the Ed25519 seed, base64 (`python -m indexer keygen`); the website's `MODS_INDEX_PUBLIC_KEY` is its public half |
 | `GITHUB_TOKEN` | optional: a token without permissions raises GitHub's limit from 60 to 5 000 requests an hour |
-| `COOLIFY_DEPLOY_URL`, `COOLIFY_TOKEN` | the website's deploy (a Coolify API token with the deploy permission) |
 | `INTERVAL` | seconds between runs (1800) |
+
+The website is built when its list changes (within minutes for a removal, at most every 15 minutes otherwise, and
+every 6 hours for the download counts alone). The indexer has no Coolify token and no route to Coolify: it writes
+`deploy-wanted` into its state volume, and a timer on the server ([`host/`](host)) asks Coolify's API for the build.
+Installed once:
+
+```sh
+sudo install -m 0755 host/avalanche-mods-deploy /usr/local/sbin/
+sudo install -m 0644 host/avalanche-mods-deploy.service host/avalanche-mods-deploy.timer /etc/systemd/system/
+sudo install -d -m 0700 /etc/avalanche-mods   # deploy.env and the token file, see the script's header
+sudo systemctl enable --now avalanche-mods-deploy.timer
+```
 
 `docker exec <container> touch /state/run-now` starts a run at once. `/registry/v1/status.json` says when the last
 one ran and how it went.

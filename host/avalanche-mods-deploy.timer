@@ -1,0 +1,10 @@
+[Unit]
+Description=Project Avalanche mods: every minute, whether the indexer asked for a website build
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

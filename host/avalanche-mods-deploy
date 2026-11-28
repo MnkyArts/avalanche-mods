@@ -1,0 +1,26 @@
+#!/bin/sh
+# Builds the website when the indexer asked for it: the indexer writes deploy-wanted into its state volume, this
+# (run every minute by avalanche-mods-deploy.timer) asks Coolify's API on this server. The deploy token stays here,
+# outside the indexer's container, which has no route to Coolify.
+#
+# /etc/avalanche-mods/deploy.env:
+#   STATE_VOLUME   the indexer's state volume (docker volume ls: <coolify app uuid>_indexer-state)
+#   WEBSITE_UUID   the website's Coolify application
+#   TOKEN_FILE     a Coolify API token with the deploy permission (root, 0600)
+#   COOLIFY_API    http://localhost:8000/api/v1
+set -eu
+. /etc/avalanche-mods/deploy.env
+dir=$(docker volume inspect -f '{{.Mountpoint}}' "$STATE_VOLUME")
+f="$dir/deploy-wanted"
+mv "$f" "$f.sending" 2>/dev/null || exit 0
+# force=true: built without Docker's cache, so the build fetches the new index even when no file of the site changed.
+if out=$(curl -fsS -m 30 -H "Authorization: Bearer $(cat "$TOKEN_FILE")" -H "Accept: application/json" \
+        "$COOLIFY_API/deploy?uuid=$WEBSITE_UUID&force=true"); then
+    rm -f "$f.sending"
+    echo "the website is building: $out"
+else
+    # Asked again in a minute, unless the indexer asked anew meanwhile.
+    if [ -e "$f" ]; then rm -f "$f.sending"; else mv "$f.sending" "$f"; fi
+    echo "Coolify did not take the deploy; asked again in a minute" >&2
+    exit 1
+fi

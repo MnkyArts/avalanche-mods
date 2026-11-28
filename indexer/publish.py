@@ -121,9 +121,8 @@ def prune(cfg, state: dict, index: dict) -> None:
 
 def maybe_deploy(cfg, state: dict) -> None:
     """Coolify builds the website: soon after a change that matters (at once for a removal), and for the download
-    counts alone at most every few hours."""
-    if not (cfg.deploy_url and cfg.deploy_token):
-        return
+    counts alone at most every few hours. With COOLIFY_DEPLOY_URL the indexer asks Coolify itself; without it, it
+    writes /state/deploy-wanted and the server's timer (host/) asks, so no Coolify token or route is in here."""
     pub, d = state.get("published", {}), state.setdefault("deploy", {})
     if not pub.get("every") or pub["every"] == d.get("every"):
         return
@@ -132,6 +131,12 @@ def maybe_deploy(cfg, state: dict) -> None:
     due = (changed and (since >= cfg.deploy_min_gap or (pub.get("urgent") and since >= 120))) \
         or since >= cfg.deploy_downloads_gap
     if not due:
+        return
+    if not (cfg.deploy_url and cfg.deploy_token):
+        _write(cfg.state / "deploy-wanted", f"{int(time.time())}\n".encode())
+        d.update(every=pub["every"], significant=pub["significant"], last=time.time())
+        pub["urgent"] = False
+        log("deploy: asked the server for a website build (deploy-wanted)")
         return
     req = urllib.request.Request(cfg.deploy_url, headers={"Authorization": f"Bearer {cfg.deploy_token}", "Accept": "application/json"})
     try:

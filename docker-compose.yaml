@@ -11,12 +11,9 @@ services:
       - SIGNING_KEY=${SIGNING_KEY}
       # Optional: a token with no permissions raises GitHub's limit from 60 to 5 000 requests an hour.
       - GITHUB_TOKEN=${GITHUB_TOKEN:-}
-      # The website's deploy: Coolify's API (…/api/v1/deploy?uuid=<website>&force=true: built without Docker's cache,
-      # so the build fetches the new index), with a token that has the deploy permission.
-      - COOLIFY_DEPLOY_URL=${COOLIFY_DEPLOY_URL:-}
-      - COOLIFY_TOKEN=${COOLIFY_TOKEN:-}
       - INTERVAL=${INTERVAL:-1800}
     volumes:
+      # State and the published files. A website build is asked for with deploy-wanted in here (see host/).
       - indexer-state:/state
       # The game's checker (ssx-assets and its helpers) and the data it compares against, from the server's disk.
       - /srv/avalanche-mods/checker:/checker:ro

@@ -1,0 +1,8 @@
+[Unit]
+Description=Project Avalanche mods: build the website when the indexer asks
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/avalanche-mods-deploy
