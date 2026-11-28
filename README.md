@@ -25,8 +25,8 @@ On the project's server, as a Coolify application from this repository (`docker-
 and within minutes after a change to `removed.toml`, it:
 
 1. finds the repositories with the topic (GitHub's search) and applies the gates: a licence GitHub recognises, an
-   account at least 7 days old, at most 10 projects an account, a name no other repository holds, not removed or
-   banned, a valid `avalanche-mod.toml`;
+   account at least 7 days old, a name no other repository holds, not removed or banned, a valid
+   `avalanche-mod.toml`;
 2. checks every new release's zip with the game's own tools: `ssx-assets mod install` (the launcher's zip reader)
    into a throwaway folder, then `ssx-assets mod check` (every file decoded, ids against the base game, no game
    bytes) and the master server's blocklist. A version is checked once; its verdict is kept by the asset's digest;

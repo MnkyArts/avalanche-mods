@@ -394,7 +394,7 @@ class Run:
             if reasons:
                 refused.append({"repo": it["full_name"], "reasons": reasons})
 
-        projects, more_refused = self.limits(projects)
+        projects, more_refused = self.wave(projects)
         refused += more_refused
         names = self.state.setdefault("names", {})
         first = self.state.setdefault("first_listed", {})
@@ -423,25 +423,19 @@ class Run:
             f"{self.gh.calls} API requests, {self.gh.remaining.get('core', '?')} left")
         return index, site, {"format": 1, "refused": out}
 
-    def limits(self, projects: list) -> tuple[list, list]:
-        """At most `max_per_owner` listed projects an account (the first listed keep their place), and the wave:
-        more than `wave_limit` new projects in 24 hours pause new ones (updates go on)."""
+    def wave(self, projects: list) -> tuple[list, list]:
+        """More than `wave_limit` new projects in 24 hours pause further new ones (updates go on). How many projects
+        one account lists is not limited: a flood from one account is a ban in removed.toml."""
         first = self.state.get("first_listed", {})
         order = sorted(projects, key=lambda x: (first.get(x[1]["name"], "9999"), x[1]["name"]))
-        per_owner: dict[int, int] = {}
         recent = sum(1 for t in first.values() if self.now - ts(t) < DAY)
         kept, refused = [], []
         for it, p, s in order:
-            oid = p["owner"]["id"]
-            if per_owner.get(oid, 0) >= self.cfg.max_per_owner:
-                refused.append({"repo": it["full_name"], "reasons": [f"more than {self.cfg.max_per_owner} projects of one account"]})
-                continue
             if p["name"] not in first:
                 if recent >= self.cfg.wave_limit:
                     log(f"WAVE: more than {self.cfg.wave_limit} new projects in 24 hours; {p['name']} waits")
                     refused.append({"repo": it["full_name"], "reasons": ["new projects are paused for a few hours (many arrived at once); it is listed after that, nothing to do"]})
                     continue
                 recent += 1
-            per_owner[oid] = per_owner.get(oid, 0) + 1
             kept.append((it, p, s))
         return kept, refused

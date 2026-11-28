@@ -34,7 +34,6 @@ class Config:
     deploy_downloads_gap: int
     port: int
     min_account_days: int
-    max_per_owner: int
     wave_limit: int
     check_timeout: int
     check_budget: int
@@ -58,7 +57,6 @@ def load() -> Config:
         deploy_downloads_gap=_int("DEPLOY_DOWNLOADS_GAP", 6 * 3600),
         port=_int("PORT", 8080),
         min_account_days=_int("MIN_ACCOUNT_DAYS", 7),
-        max_per_owner=_int("MAX_PER_OWNER", 10),
         wave_limit=_int("WAVE_LIMIT", 25),
         # A shader hook's check composes it with its family's every variant: 22 minutes on the server (2026-11-28).
         check_timeout=_int("CHECK_TIMEOUT", 3600),
