@@ -1,14 +1,18 @@
-# Coolify (Docker Compose build pack). The domain is set in Coolify: https://projavalanche.com/registry, port 8080.
+# Coolify (Docker Compose build pack). In Coolify, the indexer service's domain is https://projavalanche.com/registry
+# (Coolify strips the path; the indexer answers both). Do not add ports or networks: the Coolify proxy routes it.
 services:
   indexer:
     build: .
     restart: unless-stopped
     environment:
+      # Makes port 8080 of this service public through Coolify's proxy.
+      - SERVICE_URL_INDEXER_8080
       # Ed25519 seed (base64), from `python -m indexer keygen`; the website holds the public half.
       - SIGNING_KEY=${SIGNING_KEY}
       # Optional: a token with no permissions raises GitHub's limit from 60 to 5 000 requests an hour.
       - GITHUB_TOKEN=${GITHUB_TOKEN:-}
-      # The website's deploy: Coolify's API, a token with the deploy permission.
+      # The website's deploy: Coolify's API (…/api/v1/deploy?uuid=<website>&force=true: built without Docker's cache,
+      # so the build fetches the new index), with a token that has the deploy permission.
       - COOLIFY_DEPLOY_URL=${COOLIFY_DEPLOY_URL:-}
       - COOLIFY_TOKEN=${COOLIFY_TOKEN:-}
       - INTERVAL=${INTERVAL:-1800}
