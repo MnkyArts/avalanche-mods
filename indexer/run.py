@@ -171,9 +171,11 @@ class Run:
         same = old and old.get("updated_at") == a.get("updated_at") and old.get("size") == a.get("size") \
             and old.get("digest") == a.get("digest")
         # A refusal is tried again when it may depend on other packages (they may be listed by now) or when the
-        # checker's tools changed. A pass stays: a new checker does not unlist a version that worked.
-        if same and (old["verdict"]["ok"]
-                     or (not old["verdict"].get("requires") and old.get("toolset") == self.toolset)):
+        # checker's tools changed. A pass stays: a new checker does not unlist a version that worked. A pass whose
+        # facts were read by an older facts() is checked once more for them, and stays a pass whatever that finds.
+        reread = bool(same and old["verdict"]["ok"] and old.get("facts", 1) < rules.FACTS)
+        if same and not reread and (old["verdict"]["ok"]
+                                    or (not old["verdict"].get("requires") and old.get("toolset") == self.toolset)):
             return old
         self.work.mkdir(parents=True, exist_ok=True)
         dl = self.work / f"{a['id']}.zip"
@@ -186,9 +188,15 @@ class Run:
                 verdict = self.check(dl)
         except TooLarge as e:
             verdict = package.Verdict(False, [str(e)])
+        if reread and not verdict.ok:
+            dl.unlink(missing_ok=True)
+            old["facts"] = rules.FACTS
+            log(f"  {r['full_name']} {rel['tag_name']}: kept as listed (reading its facts again failed: "
+                + "; ".join(verdict.reasons[:2]) + ")")
+            return old
         v = {"tag": rel["tag_name"], "release": rel["id"], "size": a.get("size"), "updated_at": a.get("updated_at"),
              "digest": a.get("digest"), "sha256": digest, "hashes": verdict.hashes, "verdict": verdict.to_json(),
-             "checked_with": self.checker, "toolset": self.toolset, "checked_at": self.now_iso}
+             "checked_with": self.checker, "toolset": self.toolset, "facts": rules.FACTS, "checked_at": self.now_iso}
         r["versions"][key] = v
         self.checked += 1
         if verdict.ok:

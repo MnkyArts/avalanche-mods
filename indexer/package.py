@@ -99,7 +99,7 @@ def install_and_check(cfg, zip_path: Path, work: Path, dependencies: list[Path],
         manifest = tomllib.loads((folder / "resource.toml").read_text("utf-8"))
     except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as e:
         return Verdict(False, [rules.line(f"resource.toml: {e}", 600)])
-    facts = rules.facts(manifest)
+    facts = rules.facts(manifest, folder)
     requires = [r["name"] for r in facts["requires"]]
 
     code, out = tool(cfg.checker, ["mod", "check", name, "--data", str(cfg.game_data)], home, home / "Mods", 900)

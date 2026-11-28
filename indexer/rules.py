@@ -187,14 +187,37 @@ def https_ok(url: str, hosts: list[str] | None = None) -> bool:
 
 
 # ------------------------------------------------------------------ the package's facts
-def facts(manifest: dict) -> dict:
-    """What the browser shows about a version, from its resource.toml (already accepted by the game's check)."""
+# The revision of what facts() reads: a pass read with an older one is read again (run.py).
+FACTS = 2
+
+
+def replaces_game_text(folder) -> bool:
+    """Whether the package's string tables (strings/<lang>.toml, found by the game by their folder, not through the
+    manifest) replace the game's own texts: a TXT_ key, any case. Other keys only add strings, such as the names of
+    a package's new tricks."""
+    for f in sorted((folder / "strings").glob("*.toml"))[:16]:
+        try:
+            if f.stat().st_size > 4 * 1024 * 1024:
+                continue
+            table = tomllib.loads(f.read_text("utf-8"))
+        except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+            continue
+        if any(str(k).upper().startswith("TXT_") for k in table):
+            return True
+    return False
+
+
+def facts(manifest: dict, folder=None) -> dict:
+    """What the browser shows about a version, from its resource.toml and, for its string tables, the installed
+    package's folder (both already accepted by the game's check)."""
     res = manifest.get("resource", {})
     kinds = set()
     for table in ("add", "override", "patch"):
         for cid in (manifest.get(table) or {}):
             kind = str(cid).split(":", 1)[-1].split("/", 1)[0]
             kinds.add(kind)
+    if folder is not None and replaces_game_text(folder):
+        kinds.add("string")
     contains = {KIND_CONTAINS[k] for k in kinds if k in KIND_CONTAINS}
     scripts = manifest.get("scripts") or {}
     if any(scripts.get(k) for k in ("client", "server", "shared")):
